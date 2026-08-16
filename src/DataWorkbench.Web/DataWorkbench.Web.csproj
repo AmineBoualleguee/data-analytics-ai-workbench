@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataWorkbench.Infrastructure\DataWorkbench.Infrastructure.csproj" />
+    <ProjectReference Include="..\DataWorkbench.Application\DataWorkbench.Application.csproj" />
+    <ProjectReference Include="..\DataWorkbench.Domain\DataWorkbench.Domain.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+</Project>

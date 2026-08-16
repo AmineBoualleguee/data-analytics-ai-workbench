@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DataWorkbench.Application/DataWorkbench.Application.csproj" />
+    <Project Path="src/DataWorkbench.Domain/DataWorkbench.Domain.csproj" />
+    <Project Path="src/DataWorkbench.Infrastructure/DataWorkbench.Infrastructure.csproj" />
+    <Project Path="src/DataWorkbench.Web/DataWorkbench.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DataWorkbench.ArchitectureTests/DataWorkbench.ArchitectureTests.csproj" />
+    <Project Path="tests/DataWorkbench.IntegrationTests/DataWorkbench.IntegrationTests.csproj" />
+    <Project Path="tests/DataWorkbench.UnitTests/DataWorkbench.UnitTests.csproj" />
+  </Folder>
+</Solution>

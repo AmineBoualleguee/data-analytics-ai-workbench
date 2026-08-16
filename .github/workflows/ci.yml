@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+# CI builds and runs the full test suite. It never pulls an Ollama model: the
+# integration tests use a fake ISqlGenerator, so inference is never exercised here.
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore DataWorkbench.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build DataWorkbench.slnx -c Release --no-restore
+
+      - name: Test
+        # Testcontainers-backed integration tests use the Docker daemon that is
+        # preinstalled on GitHub-hosted Ubuntu runners.
+        run: dotnet test DataWorkbench.slnx -c Release --no-build --verbosity normal
