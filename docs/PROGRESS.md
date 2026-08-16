@@ -10,7 +10,7 @@ the model is the variable.
 | 1 | Skeleton, layering test, CI, health checks | ✅ done |
 | 2 | Postgres, roles, connections, Testcontainers harness | ✅ done |
 | 3 | File ingestion (CSV/XLSX) | ✅ done |
-| 4 | Profiling | ⬜ |
+| 4 | Profiling | ✅ done |
 | 5 | Cleaning workbench and version ledger | ⬜ |
 | 6 | Sanitiser and read-only executor | ⬜ |
 | 7 | Ollama client | ⬜ |
@@ -95,3 +95,22 @@ Tests: identifier normalisation (Unicode, bytes, collisions), type inference (in
 overflow, mixed), value conversion, CSV + XLSX readers (minimal .xlsx generated in-test);
 integration — CSV ingests with correct DDL types and the analyst can read the result, and a
 value past the sample widens the column to text. 60 tests total, all green.
+
+## Phase 4 — profiling
+
+- Automatic statistical profile computed with pure SQL aggregates — no row leaves Postgres.
+  Per-column null and distinct counts plus numeric min/max/mean/`stddev_samp` and
+  `percentile_cont` quartiles come from a single scan; histograms use `width_bucket`
+  (folding the max into the last bucket, single bucket for a constant column); duplicate
+  rows and per-column top values are cheap follow-ups. Runs on the owner connection.
+- `QualityFlagEvaluator` (pure, unit-tested) turns the statistics into flags that each name
+  the cleaning operation that fixes them: all-null / constant → drop, mostly-null → fill,
+  duplicate rows → deduplicate, values beyond 3×IQR → clip outliers, untrimmed text → trim.
+- Column categories (numeric/boolean/temporal/text) are introspected from
+  `information_schema`, so the profiler works on a freshly ingested table and on any cleaned
+  version alike.
+
+Tests: evaluator rules table-driven (incl. all-null vs mostly-null exclusivity, IQR fences,
+text-only trim rule); integration profiles a real table and checks counts, quartiles, a
+histogram that accounts for every non-null value, top values, duplicate detection, and the
+derived flags. 71 tests total, all green.

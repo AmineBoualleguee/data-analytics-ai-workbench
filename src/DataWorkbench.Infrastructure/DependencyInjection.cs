@@ -1,7 +1,9 @@
 using DataWorkbench.Application.Ingestion;
+using DataWorkbench.Application.Profiling;
 using DataWorkbench.Application.Sessions;
 using DataWorkbench.Infrastructure.Database;
 using DataWorkbench.Infrastructure.Ingestion;
+using DataWorkbench.Infrastructure.Profiling;
 using DataWorkbench.Infrastructure.Sessions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<ITableLoader, PostgresTableLoader>();
         services.AddScoped<IIngestionService, IngestionService>();
         services.AddScoped<ISessionRepository, PostgresSessionRepository>();
+        services.AddScoped<IProfiler, PostgresProfiler>();
 
         // Create the app schema on startup.
         services.AddHostedService<DatabaseInitializer>();

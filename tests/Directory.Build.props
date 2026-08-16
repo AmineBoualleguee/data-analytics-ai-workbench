@@ -6,7 +6,8 @@
   <PropertyGroup>
     <!-- CA1707: test names use Method_Scenario_Expectation; underscores are intentional. -->
     <!-- CA1711: xUnit collection-definition classes conventionally end in "Collection". -->
-    <NoWarn>$(NoWarn);CA1707;CA1711</NoWarn>
+    <!-- CA1001: fixtures own async-disposable resources cleaned in IAsyncLifetime.DisposeAsync. -->
+    <NoWarn>$(NoWarn);CA1707;CA1711;CA1001</NoWarn>
   </PropertyGroup>
 
 </Project>
