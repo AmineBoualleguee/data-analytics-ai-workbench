@@ -483,3 +483,9 @@ $RECYCLE.BIN/
 
 # Python reference implementation lives in a nested repo; not part of this solution.
 /Data-Analytics-AI-Agent/
+
+# Local build/test logs
+*.log
+
+# Local build/test logs
+*.log

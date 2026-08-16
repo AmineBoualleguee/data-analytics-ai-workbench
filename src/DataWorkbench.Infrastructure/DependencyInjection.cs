@@ -1,4 +1,8 @@
+using DataWorkbench.Application.Ingestion;
+using DataWorkbench.Application.Sessions;
 using DataWorkbench.Infrastructure.Database;
+using DataWorkbench.Infrastructure.Ingestion;
+using DataWorkbench.Infrastructure.Sessions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -58,6 +62,18 @@ public static class DependencyInjection
                 name: "postgres",
                 failureStatus: HealthStatus.Unhealthy,
                 tags: ["ready"]);
+
+        // Ingestion pipeline.
+        services.AddOptions<IngestionOptions>()
+            .Bind(configuration.GetSection("Ingestion"))
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<IngestionOptions>>().Value);
+        services.AddScoped<ITableLoader, PostgresTableLoader>();
+        services.AddScoped<IIngestionService, IngestionService>();
+        services.AddScoped<ISessionRepository, PostgresSessionRepository>();
+
+        // Create the app schema on startup.
+        services.AddHostedService<DatabaseInitializer>();
 
         return services;
     }

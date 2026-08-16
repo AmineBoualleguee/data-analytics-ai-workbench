@@ -9,7 +9,7 @@ the model is the variable.
 |---|-------|--------|
 | 1 | Skeleton, layering test, CI, health checks | ✅ done |
 | 2 | Postgres, roles, connections, Testcontainers harness | ✅ done |
-| 3 | File ingestion (CSV/XLSX) | ⬜ |
+| 3 | File ingestion (CSV/XLSX) | ✅ done |
 | 4 | Profiling | ⬜ |
 | 5 | Cleaning workbench and version ledger | ⬜ |
 | 6 | Sanitiser and read-only executor | ⬜ |
@@ -66,3 +66,32 @@ Tests: layering (3), health endpoints (2), licensing guard (1) — all green.
 Tests: role attributes least-privilege, analyst read-only/timeout settings present, PUBLIC
 cannot connect, owner can create a schema, analyst cannot; readiness healthy when Postgres
 is up and 503 when it is down; liveness healthy regardless. Integration suite (8) all green.
+
+## Phase 3 — file ingestion (CSV/XLSX)
+
+- One connector interface, `IDataSourceConnector`, that file/API/external-DB all converge
+  on. Phase 3 implements the file connector (CSV via CsvHelper with delimiter detection,
+  XLSX via ExcelDataReader), re-openable because ingestion reads the source twice.
+- Pure, table-driven Domain core:
+  - `IdentifierNormalizer` — lowercase, non-alphanumeric→underscore, strip leading digits,
+    placeholder for empty, **63-byte** (not char) truncation, collision de-dup, original↔
+    normalized map kept.
+  - `ColumnTypeInferrer` — infers bigint/double/boolean/date/timestamptz/text from the
+    first 1000 non-null values, conservative (all must parse), `0/1` stays numeric, comma
+    decimals are text under InvariantCulture.
+  - `RawValueParser` / `PostgresValueConverter` — the one parse ruleset shared by inference
+    and load, so they agree by construction.
+- `IngestionService` orchestrates: normalise headers, sample a prefix, infer types, hand a
+  typed plan and the re-openable source to the loader.
+- `PostgresTableLoader` — creates the table with quoted identifiers
+  (`NpgsqlCommandBuilder.QuoteIdentifier`), streams via binary COPY without buffering the
+  payload, `ANALYZE`s after. If a value past the sample breaks the inferred type it widens
+  that column to text and retries (bounded per offending column, logged, surfaced).
+- Per-session schema: `app.sessions` bookkeeping created at startup by a resilient
+  `DatabaseInitializer`; `PostgresSessionRepository` creates an isolated schema and grants
+  the analyst role USAGE + default SELECT on it — the per-session grant of security layer 1.
+
+Tests: identifier normalisation (Unicode, bytes, collisions), type inference (incl. 0/1,
+overflow, mixed), value conversion, CSV + XLSX readers (minimal .xlsx generated in-test);
+integration — CSV ingests with correct DDL types and the analyst can read the result, and a
+value past the sample widens the column to text. 60 tests total, all green.
