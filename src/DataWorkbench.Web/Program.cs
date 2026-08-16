@@ -1,18 +1,28 @@
+using DataWorkbench.Infrastructure;
 using DataWorkbench.Web.Components;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Structured logging via Serilog, configured from appsettings. A credential
+// destructuring policy is added alongside the database connectors so passwords never
+// reach a sink.
+builder.Services.AddSerilog((services, loggerConfiguration) => loggerConfiguration
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Health checks. Liveness answers "is the process up"; readiness answers "can it
-// serve traffic", which later phases extend with Postgres and Ollama probes tagged
-// "ready" (see the readiness endpoint below).
-builder.Services.AddHealthChecks();
+// Infrastructure owns the Postgres pools and registers the "postgres" readiness check.
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseSerilogRequestLogging();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -34,7 +44,7 @@ app.MapRazorComponents<App>()
 // a slow database never restarts a healthy container.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 
-// Readiness: only checks tagged "ready" (Postgres, Ollama, added in later phases).
+// Readiness: only checks tagged "ready" (Postgres now; Ollama in a later phase).
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),

@@ -5,7 +5,8 @@
 
   <PropertyGroup>
     <!-- CA1707: test names use Method_Scenario_Expectation; underscores are intentional. -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- CA1711: xUnit collection-definition classes conventionally end in "Collection". -->
+    <NoWarn>$(NoWarn);CA1707;CA1711</NoWarn>
   </PropertyGroup>
 
 </Project>

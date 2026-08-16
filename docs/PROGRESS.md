@@ -8,7 +8,7 @@ the model is the variable.
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Skeleton, layering test, CI, health checks | ✅ done |
-| 2 | Postgres, roles, connections, Testcontainers harness | ⬜ |
+| 2 | Postgres, roles, connections, Testcontainers harness | ✅ done |
 | 3 | File ingestion (CSV/XLSX) | ⬜ |
 | 4 | Profiling | ⬜ |
 | 5 | Cleaning workbench and version ledger | ⬜ |
@@ -41,3 +41,28 @@ the model is the variable.
   suite. Never pulls an Ollama model.
 
 Tests: layering (3), health endpoints (2), licensing guard (1) — all green.
+
+## Phase 2 — Postgres, roles, connections, Testcontainers harness
+
+- `db/init/01-roles.sql`: the single source of truth for the privilege model (security
+  layer 1). Two roles — `app_owner` (owns objects, does DDL, not a superuser) and
+  `analyst_ro` (the only role model-generated SQL ever runs as). Analyst carries
+  server-enforced guard rails via role settings: `default_transaction_read_only`,
+  `statement_timeout=10s`, `lock_timeout=3s`, `idle_in_transaction_session_timeout=15s`.
+  `PUBLIC` is stripped of its default schema and database privileges. The script is
+  secret-free and database-agnostic (grants resolved via `current_database()`), so the
+  same file runs unchanged in Compose and in tests.
+- Two connection pools as distinct types: `OwnerDataSource` and `AnalystDataSource`. They
+  are not interchangeable — the compiler stops the untrusted query path from ever being
+  handed the owner pool. Pool sizes are bounded; the analyst pool size is also the cap on
+  concurrent model-query executions.
+- `DatabaseOptions` bound and validated on start; connection strings come from trusted
+  deployment config (env), distinct from the user-supplied external-DB path built later.
+- Postgres readiness check registered under the `ready` tag; Serilog wired as the logging
+  backend with request logging.
+- Testcontainers harness (`PostgresFixture`) runs the real init script against a throwaway
+  Postgres, shared across the suite via an xUnit collection.
+
+Tests: role attributes least-privilege, analyst read-only/timeout settings present, PUBLIC
+cannot connect, owner can create a schema, analyst cannot; readiness healthy when Postgres
+is up and 503 when it is down; liveness healthy regardless. Integration suite (8) all green.
