@@ -109,7 +109,7 @@ public static class IdentifierNormalizer
     /// Truncates a string so its UTF-8 encoding fits within <paramref name="maxBytes"/>,
     /// never splitting a multi-byte rune.
     /// </summary>
-    private static string TruncateToBytes(string value, int maxBytes)
+    public static string TruncateToBytes(string value, int maxBytes)
     {
         if (Encoding.UTF8.GetByteCount(value) <= maxBytes)
         {

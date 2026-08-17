@@ -84,6 +84,9 @@ public sealed class PostgresFixture : IAsyncLifetime
             Username = username,
             Password = password,
             IncludeErrorDetail = true,
+            // Generous connect timeout so a loaded CI box or a busy dev machine does not
+            // fail a healthy test on a slow connection handshake.
+            Timeout = 30,
         }.ConnectionString;
 }
 

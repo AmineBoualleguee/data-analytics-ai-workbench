@@ -11,7 +11,7 @@ the model is the variable.
 | 2 | Postgres, roles, connections, Testcontainers harness | ✅ done |
 | 3 | File ingestion (CSV/XLSX) | ✅ done |
 | 4 | Profiling | ✅ done |
-| 5 | Cleaning workbench and version ledger | ⬜ |
+| 5 | Cleaning workbench and version ledger | ✅ done |
 | 6 | Sanitiser and read-only executor | ⬜ |
 | 7 | Ollama client | ⬜ |
 | 8 | Design tokens and static layout shell | ⬜ |
@@ -114,3 +114,26 @@ Tests: evaluator rules table-driven (incl. all-null vs mostly-null exclusivity, 
 text-only trim rule); integration profiles a real table and checks counts, quartiles, a
 histogram that accounts for every non-null value, top values, duplicate detection, and the
 derived flags. 71 tests total, all green.
+
+## Phase 5 — cleaning workbench and version ledger
+
+- Nine operations (drop, rename, change type, fill nulls, deduplicate, filter, trim, parse
+  dates, clip outliers) modelled as a polymorphic `CleaningOperation` hierarchy in Domain.
+- `CleaningSqlBuilder` (pure, unit-tested) turns an operation into a `CREATE TABLE AS
+  SELECT` — never mutating in place. Identifiers via `NpgsqlCommandBuilder.QuoteIdentifier`;
+  values as escaped, cast string literals so the SQL is literal and reproducible outside the
+  app. Filters use an allowlisted operator set; dropping every column or naming an unknown
+  column is rejected.
+- `PostgresCleaningWorkbench` (also the `IVersionLedger`) records each version's parent,
+  operation, params (JSON), exact SQL, and row/column counts in a per-session ledger. v1 is
+  the ingested table. Revert moves the current pointer to an earlier version without
+  deleting later ones. "Export pipeline as SQL" walks the lineage and emits replayable SQL.
+  All on the trusted owner connection.
+- Single-dataset-per-session lineage (deliberate simplification; multi-dataset sessions are
+  future work, not built unasked).
+
+Tests: SQL builder output asserted per operation (incl. quote-escaping and rejections);
+integration proves an operation creates a new versioned table without touching the parent,
+deduplicate reduces rows, revert keeps later versions, export emits each step's SQL, and —
+the property that matters — the ledger's recorded SQL replayed reproduces the same table.
+91 tests total, all green.

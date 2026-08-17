@@ -1,6 +1,8 @@
+using DataWorkbench.Application.Cleaning;
 using DataWorkbench.Application.Ingestion;
 using DataWorkbench.Application.Profiling;
 using DataWorkbench.Application.Sessions;
+using DataWorkbench.Infrastructure.Cleaning;
 using DataWorkbench.Infrastructure.Database;
 using DataWorkbench.Infrastructure.Ingestion;
 using DataWorkbench.Infrastructure.Profiling;
@@ -74,6 +76,11 @@ public static class DependencyInjection
         services.AddScoped<IIngestionService, IngestionService>();
         services.AddScoped<ISessionRepository, PostgresSessionRepository>();
         services.AddScoped<IProfiler, PostgresProfiler>();
+
+        // The cleaning workbench is also the version ledger; one instance behind both ports.
+        services.AddScoped<PostgresCleaningWorkbench>();
+        services.AddScoped<ICleaningWorkbench>(sp => sp.GetRequiredService<PostgresCleaningWorkbench>());
+        services.AddScoped<IVersionLedger>(sp => sp.GetRequiredService<PostgresCleaningWorkbench>());
 
         // Create the app schema on startup.
         services.AddHostedService<DatabaseInitializer>();
