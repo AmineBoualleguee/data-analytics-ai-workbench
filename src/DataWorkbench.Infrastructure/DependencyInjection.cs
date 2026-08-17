@@ -1,11 +1,13 @@
 using DataWorkbench.Application.Cleaning;
 using DataWorkbench.Application.Ingestion;
 using DataWorkbench.Application.Profiling;
+using DataWorkbench.Application.Querying;
 using DataWorkbench.Application.Sessions;
 using DataWorkbench.Infrastructure.Cleaning;
 using DataWorkbench.Infrastructure.Database;
 using DataWorkbench.Infrastructure.Ingestion;
 using DataWorkbench.Infrastructure.Profiling;
+using DataWorkbench.Infrastructure.Querying;
 using DataWorkbench.Infrastructure.Sessions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +83,11 @@ public static class DependencyInjection
         services.AddScoped<PostgresCleaningWorkbench>();
         services.AddScoped<ICleaningWorkbench>(sp => sp.GetRequiredService<PostgresCleaningWorkbench>());
         services.AddScoped<IVersionLedger>(sp => sp.GetRequiredService<PostgresCleaningWorkbench>());
+
+        // Read-only query path: bounded, timed, analyst-only.
+        services.AddOptions<QueryExecutionOptions>().Bind(configuration.GetSection("Query")).ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<QueryExecutionOptions>>().Value);
+        services.AddScoped<IReadOnlyQueryExecutor, ReadOnlyQueryExecutor>();
 
         // Create the app schema on startup.
         services.AddHostedService<DatabaseInitializer>();

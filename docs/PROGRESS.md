@@ -12,7 +12,7 @@ the model is the variable.
 | 3 | File ingestion (CSV/XLSX) | ✅ done |
 | 4 | Profiling | ✅ done |
 | 5 | Cleaning workbench and version ledger | ✅ done |
-| 6 | Sanitiser and read-only executor | ⬜ |
+| 6 | Sanitiser and read-only executor | ✅ done |
 | 7 | Ollama client | ⬜ |
 | 8 | Design tokens and static layout shell | ⬜ |
 | 9 | Schema ribbon, answer cards, chart recommender | ⬜ |
@@ -137,3 +137,27 @@ integration proves an operation creates a new versioned table without touching t
 deduplicate reduces rows, revert keeps later versions, export emits each step's SQL, and —
 the property that matters — the ledger's recorded SQL replayed reproduces the same table.
 91 tests total, all green.
+
+## Phase 6 — sanitiser and read-only executor
+
+The security core. Model SQL is untrusted; four layers, all present.
+
+- Layer 3, the sanitiser (`SqlSanitizer` + `SqlTokenizer`, pure, unit-tested first and
+  hardest): strips markdown fences and prose preamble, requires the statement to start with
+  SELECT or WITH, forbids write/DDL/dangerous keywords (incl. INTO for `SELECT INTO`, MERGE,
+  and pg_read_file/pg_ls_dir/pg_sleep/dblink/lo_import/lo_export), and rejects stacked
+  statements. It tokenises first, so a keyword inside a string (`WHERE status = 'set'`), a
+  DROP in a comment, and a dropped keyword in a dollar-quoted block are all correctly
+  ignored; nested block comments and `''` escapes are handled.
+- Layers 2 and 4, the executor (`ReadOnlyQueryExecutor`): runs on the analyst pool only,
+  inside `BEGIN ... READ ONLY` with `SET LOCAL search_path` pinned to the session schema and
+  `statement_timeout` set, wraps the query to cap rows, fetches the true count only when the
+  cap is hit, and rolls back after.
+- Layer 1 proven independently: with the validator bypassed, DROP and INSERT still fail as
+  the analyst role; statement_timeout fires on `pg_sleep(30)`; the cap reports the true total.
+
+Tests: sanitiser table-driven across every case the brief lists; executor integration for
+happy path, capped truncation with true count, DDL/DML blocked with the validator bypassed,
+and statement_timeout. 129 tests total, all green.
+
+Phases 3–6 now work end to end with hardcoded SQL, before the model appears.
