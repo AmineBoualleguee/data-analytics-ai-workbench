@@ -13,7 +13,7 @@ the model is the variable.
 | 4 | Profiling | ✅ done |
 | 5 | Cleaning workbench and version ledger | ✅ done |
 | 6 | Sanitiser and read-only executor | ✅ done |
-| 7 | Ollama client | ⬜ |
+| 7 | Ollama client | ✅ done |
 | 8 | Design tokens and static layout shell | ⬜ |
 | 9 | Schema ribbon, answer cards, chart recommender | ⬜ |
 | 10 | Dashboard, pinning, report export | ⬜ |
@@ -161,3 +161,26 @@ happy path, capped truncation with true count, DDL/DML blocked with the validato
 and statement_timeout. 129 tests total, all green.
 
 Phases 3–6 now work end to end with hardcoded SQL, before the model appears.
+
+## Phase 7 — Ollama client
+
+The model appears, with exactly one job: question → one SQL query, whose output is untrusted
+and goes straight to the sanitiser.
+
+- `NlToSqlPromptBuilder` (pure, unit-tested): system prompt states "You write PostgreSQL 16
+  SQL" and the single-query rule; the user prompt carries column names, types, four sample
+  values per column, three sample rows, and the row count — the sample values (and their
+  exact casing) are what stop a small model guessing 'Books' for 'books'.
+- `OllamaClient` (typed HttpClient): `/api/generate` with temperature 0, stream false; a 404
+  for a missing model is turned into a `ModelNotAvailableException` naming the exact
+  `ollama pull` command and is never retried. Polly resilience handler retries only transient
+  failures. Generous timeout (default 300s) because the first inference loads the model.
+- `OllamaHealthCheck` hits `/api/tags`, tagged `ready`; reports Degraded (not Unhealthy) when
+  the daemon or model is missing, so inference being down does not take the workbench out of
+  rotation. Default model qwen2.5-coder:3b; 7b documented as the accuracy upgrade.
+- `ISqlGenerator` is the seam integration tests replace with a fake, so CI never needs Ollama
+  or downloads a model.
+
+Tests: prompt builder (dialect, single-query rule, four samples / three rows caps, question);
+Ollama client with a stub handler (response parsing, 404 → pull-command error, tag parsing).
+136 tests total, all green.

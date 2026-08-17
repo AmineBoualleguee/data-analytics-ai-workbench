@@ -30,15 +30,17 @@ public sealed class HealthEndpointTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Readiness_is_healthy_when_Postgres_is_reachable()
+    public async Task Readiness_is_available_when_Postgres_is_reachable()
     {
         using var factory = FactoryWith(postgres.OwnerConnectionString, postgres.AnalystConnectionString);
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/health/ready");
 
+        // Postgres is up. Ollama is not running in tests, so its check reports Degraded,
+        // which keeps the endpoint at 200 (the workbench still serves) but not "Healthy".
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).Should().Be("Healthy");
+        (await response.Content.ReadAsStringAsync()).Should().BeOneOf("Healthy", "Degraded");
     }
 
     [Fact]

@@ -1,8 +1,10 @@
+using DataWorkbench.Application.Ai;
 using DataWorkbench.Application.Cleaning;
 using DataWorkbench.Application.Ingestion;
 using DataWorkbench.Application.Profiling;
 using DataWorkbench.Application.Querying;
 using DataWorkbench.Application.Sessions;
+using DataWorkbench.Infrastructure.Ai;
 using DataWorkbench.Infrastructure.Cleaning;
 using DataWorkbench.Infrastructure.Database;
 using DataWorkbench.Infrastructure.Ingestion;
@@ -12,8 +14,10 @@ using DataWorkbench.Infrastructure.Sessions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Polly;
 
 namespace DataWorkbench.Infrastructure;
 
@@ -88,6 +92,32 @@ public static class DependencyInjection
         services.AddOptions<QueryExecutionOptions>().Bind(configuration.GetSection("Query")).ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<QueryExecutionOptions>>().Value);
         services.AddScoped<IReadOnlyQueryExecutor, ReadOnlyQueryExecutor>();
+
+        // Ollama: the model's one job is question -> SQL. Its output is untrusted.
+        services.AddOptions<OllamaOptions>()
+            .Bind(configuration.GetSection(OllamaOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<OllamaOptions>>().Value);
+
+        services.AddHttpClient<OllamaClient>((sp, http) =>
+        {
+            var ollama = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+            http.BaseAddress = new Uri(ollama.BaseUrl);
+            http.Timeout = TimeSpan.FromSeconds(ollama.TimeoutSeconds);
+        }).AddResilienceHandler("ollama", builder =>
+            // The default ShouldHandle retries 5xx/408/HttpRequestException but not 404,
+            // so a missing model (404) is never retried — it surfaces immediately.
+            builder.AddRetry(new HttpRetryStrategyOptions
+            {
+                MaxRetryAttempts = 2,
+                BackoffType = DelayBackoffType.Constant,
+                Delay = TimeSpan.FromMilliseconds(500),
+                UseJitter = true,
+            }));
+
+        services.AddScoped<ISqlGenerator, OllamaSqlGenerator>();
+        services.AddHealthChecks().AddCheck<OllamaHealthCheck>("ollama", tags: ["ready"]);
 
         // Create the app schema on startup.
         services.AddHostedService<DatabaseInitializer>();
