@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-Process -Id 14516,10796 -ErrorAction SilentlyContinue)"
+    ]
+  }
+}
