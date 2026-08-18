@@ -11,7 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSerilog((services, loggerConfiguration) => loggerConfiguration
     .ReadFrom.Configuration(builder.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext()
+    // Never let a user database password reach a sink, structured or not.
+    .Destructure.With(new DataWorkbench.Infrastructure.Logging.CredentialsDestructuringPolicy()));
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

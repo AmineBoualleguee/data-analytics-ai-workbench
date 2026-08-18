@@ -18,7 +18,7 @@ the model is the variable.
 | 9 | Schema ribbon, answer cards, chart recommender | ✅ done |
 | 10 | Dashboard, pinning, report export | ✅ done |
 | 11 | API connector and SSRF guard | ✅ done |
-| 12 | External database connector | ⬜ |
+| 12 | External database connector | ✅ done |
 | 13 | Docker and compose | ⬜ |
 | 14 | ADRs and polish | ⬜ |
 
@@ -270,3 +270,23 @@ Tests: classifier across every blocked/allowed category; guard (scheme rejection
 address rejection incl. localhost and the metadata IP, public allowed); fetcher (JSON parse,
 non-JSON rejection, manual redirect with per-hop revalidation, redirect-limit, streaming size
 cap); JSON reader; and the connector as a source reader. 209 tests total, all green.
+
+## Phase 12 — external database connector
+
+- Credentials as validated parts (`DatabaseCredentials`), never a raw connection string.
+  `ConnectionStringFactory` builds the string with each provider's own builder
+  (Npgsql/MySqlConnector/Microsoft.Data.Sqlite), so an injected `Ssl Mode=Disable` in a host
+  part is escaped into one token rather than taking effect; TLS is requested by default and
+  SQLite opens read-only. Credentials are not persisted.
+- `ExternalDatabaseConnector` reads a table (Postgres, MySQL, or SQLite) over a common
+  `DbDataReader`, rendering values to text so an external database ingests exactly like a CSV.
+  It converges on the same `ISourceReader` as the file and API connectors. Schema-qualified
+  names are quoted per part.
+- `CredentialsDestructuringPolicy`: a Serilog policy that masks the password whenever a
+  credentials object is logged — this app accepts user database passwords, so it is not
+  secret-free and a stray `{@Credentials}` must never leak one.
+
+Tests: connection-string factory (TLS default, injection neutralised, SQLite read-only,
+required file path); the redaction policy proven end to end through a Serilog sink (password
+never rendered); and the connector reading a real SQLite table as a source reader. 216 tests
+total, all green.
