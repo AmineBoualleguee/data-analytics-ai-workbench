@@ -89,7 +89,8 @@ public sealed class ReadOnlyQueryExecutorTests(PostgresFixture postgres) : IAsyn
 
         var act = async () => await executor.ExecuteAsync(_schema, "SELECT pg_sleep(30)", CancellationToken.None);
 
-        await act.Should().ThrowAsync<PostgresException>();
+        // The executor surfaces query failures (here, statement_timeout) as a domain error.
+        await act.Should().ThrowAsync<QueryExecutionException>();
     }
 
     private Task Owner(string sql) => Execute(_owner.Value, sql);

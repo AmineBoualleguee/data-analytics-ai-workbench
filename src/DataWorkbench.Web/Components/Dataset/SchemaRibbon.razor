@@ -2,22 +2,27 @@
 
 @*
   The signature element: one chip per column — name in mono, a type glyph, and the inline
-  distribution strip. In phase 9 a chip click inserts the column into the question box and
-  the strip animates from old to new after a cleaning op. Here it is static.
+  distribution strip. Clicking a chip inserts the column into the question box (the parent
+  handles OnColumnSelected). After a cleaning op the strip animates from old to new; that
+  arrives with the live workbench.
 *@
 <div class="ribbon" role="list" aria-label="Columns">
     @foreach (var column in Columns)
     {
-        <span class="chip" role="listitem">
+        <button class="chip" type="button" role="listitem"
+                title="Insert @column.Name into your question"
+                @onclick="() => OnColumnSelected.InvokeAsync(column.Name)">
             <span class="mono">@column.Name</span>
             <span class="type-glyph" title="@column.Kind">@Glyph(column.Kind)</span>
             <DistributionStrip Column="column" />
-        </span>
+        </button>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ColumnProfile> Columns { get; set; } = [];
+
+    [Parameter] public EventCallback<string> OnColumnSelected { get; set; }
 
     private static string Glyph(ProfileKind kind) => kind switch
     {

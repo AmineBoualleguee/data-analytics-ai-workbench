@@ -1,38 +1,36 @@
 @page "/"
+@rendermode InteractiveServer
+@using DataWorkbench.Application.Querying
+@using DataWorkbench.Domain.Charts
 @using DataWorkbench.Domain.Profiling
 @using DataWorkbench.Web.Components.Dataset
 @using DataWorkbench.Web.Fixtures
 
 <PageTitle>DataWorkbench</PageTitle>
 
-@{
-    var dataset = FixtureProfile.Build();
-    var profile = dataset.Profile;
-}
-
 <section>
-    <div class="dataset-name">@profile.Table</div>
+    <div class="dataset-name">@_profile.Table</div>
     <div class="dataset-meta">
-        v@dataset.Version · <span class="num">@profile.RowCount.ToString("N0")</span> rows ·
-        <span class="num">@profile.Columns.Count</span> columns ·
-        <span class="num">@profile.DuplicateRowCount.ToString("N0")</span> duplicate rows
+        v@_dataset.Version · <span class="num">@_profile.RowCount.ToString("N0")</span> rows ·
+        <span class="num">@_profile.Columns.Count</span> columns ·
+        <span class="num">@_profile.DuplicateRowCount.ToString("N0")</span> duplicate rows
     </div>
 </section>
 
-<SchemaRibbon Columns="profile.Columns" />
+<SchemaRibbon Columns="_profile.Columns" OnColumnSelected="InsertColumn" />
 
 <section class="panel">
     <header>
         <h3>Quality flags</h3>
         <span class="faint">each names the cleaning step that fixes it</span>
     </header>
-    @if (profile.Flags.Count == 0)
+    @if (_profile.Flags.Count == 0)
     {
         <p class="muted">No quality issues found.</p>
     }
     else
     {
-        @foreach (var flag in profile.Flags)
+        @foreach (var flag in _profile.Flags)
         {
             <div class="flag">
                 <span class="tag">@flag.Issue</span>
@@ -45,42 +43,44 @@
 
 <section class="panel">
     <header>
-        <h3>Sample</h3>
-        <span class="faint">first @dataset.SampleRows.Count of @profile.RowCount.ToString("N0") rows</span>
+        <h3>Ask a question</h3>
+        <span class="faint">click a column to insert it; the model writes one SQL query the app validates and runs</span>
     </header>
-    <table class="data-table">
-        <thead>
-            <tr>
-                @foreach (var header in dataset.SampleHeaders)
-                {
-                    <th>@header</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var row in dataset.SampleRows)
-            {
-                <tr>
-                    @foreach (var cell in row)
-                    {
-                        <td class="num">@cell</td>
-                    }
-                </tr>
-            }
-        </tbody>
-    </table>
+    <textarea class="question-box" rows="2" placeholder="Show total amount by city" @bind="_question"></textarea>
+    <div class="provenance">a live query needs a connected data source; the card below shows a worked example</div>
 </section>
 
-<section class="panel">
-    <header>
-        <h3>Ask a question</h3>
-        <span class="faint">the model writes one SQL query; the app validates and runs it</span>
-    </header>
-    <textarea class="question-box" rows="2" placeholder="Show total amount by city" disabled></textarea>
-    <div class="provenance">interactive query lands in phase 9</div>
-</section>
+<AnswerCard Result="_demoAnswer" Version="_dataset.Version" />
 
 @code {
+    private FixtureDataset _dataset = default!;
+    private DatasetProfile _profile = default!;
+    private string _question = string.Empty;
+    private AnswerResult _demoAnswer = default!;
+
+    protected override void OnInitialized()
+    {
+        _dataset = FixtureProfile.Build();
+        _profile = _dataset.Profile;
+        _demoAnswer = new AnswerResult(
+            Accepted: true,
+            RejectionReason: null,
+            Sql: "SELECT city, count(*) AS orders\nFROM orders\nGROUP BY city\nORDER BY orders DESC",
+            Model: "qwen2.5-coder:3b",
+            DatasetTable: "orders",
+            Result: new QueryResult(
+                [new QueryColumn("city", "text"), new QueryColumn("orders", "bigint")],
+                [["London", 180L], ["Paris", 120L], ["Berlin", 90L]],
+                TotalRowCount: 3,
+                IsTruncated: false),
+            Chart: ChartType.Bar);
+    }
+
+    private void InsertColumn(string column)
+    {
+        _question = string.IsNullOrWhiteSpace(_question) ? column : $"{_question} {column}";
+    }
+
     private static string FixLabel(DataWorkbench.Domain.Cleaning.CleaningOperationKind operation) => operation switch
     {
         DataWorkbench.Domain.Cleaning.CleaningOperationKind.Deduplicate => "Remove duplicates",

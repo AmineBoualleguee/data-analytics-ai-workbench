@@ -11,6 +11,8 @@ namespace DataWorkbench.Infrastructure.Ai;
 /// </summary>
 public sealed class OllamaSqlGenerator(OllamaClient client, IOptions<OllamaOptions> options) : ISqlGenerator
 {
+    public string ModelName => options.Value.Model;
+
     public Task<string> GenerateAsync(NlToSqlRequest request, CancellationToken cancellationToken)
     {
         var prompt = NlToSqlPromptBuilder.BuildUserPrompt(request);

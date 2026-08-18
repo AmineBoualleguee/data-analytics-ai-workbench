@@ -26,14 +26,23 @@ public sealed class ReadOnlyQueryExecutor(AnalystDataSource analyst, QueryExecut
             $"SET LOCAL statement_timeout = {options.StatementTimeoutSeconds * 1000}", cancellationToken);
         await ExecuteAsync(connection, $"SET LOCAL search_path TO {quotedSchema}", cancellationToken);
 
-        var (columns, rows, truncated) = await ReadCappedAsync(connection, validatedSql, cancellationToken);
-        var total = truncated
-            ? await CountAsync(connection, validatedSql, cancellationToken)
-            : rows.Count;
+        try
+        {
+            var (columns, rows, truncated) = await ReadCappedAsync(connection, validatedSql, cancellationToken);
+            var total = truncated
+                ? await CountAsync(connection, validatedSql, cancellationToken)
+                : rows.Count;
 
-        await transaction.RollbackAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
 
-        return new QueryResult(columns, rows, total, truncated);
+            return new QueryResult(columns, rows, total, truncated);
+        }
+        catch (PostgresException ex)
+        {
+            // A bad query (missing column, timeout, ...) is a user-facing outcome, not a
+            // crash. Surface the database's message without leaking the driver upward.
+            throw new QueryExecutionException(ex.MessageText, ex);
+        }
     }
 
     private async Task<(IReadOnlyList<QueryColumn> Columns, List<IReadOnlyList<object?>> Rows, bool Truncated)>

@@ -92,6 +92,8 @@ public static class DependencyInjection
         services.AddOptions<QueryExecutionOptions>().Bind(configuration.GetSection("Query")).ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<QueryExecutionOptions>>().Value);
         services.AddScoped<IReadOnlyQueryExecutor, ReadOnlyQueryExecutor>();
+        services.AddScoped<IDatasetContextProvider, PostgresDatasetContextProvider>();
+        services.AddScoped<IAnswerService, AnswerService>();
 
         // Ollama: the model's one job is question -> SQL. Its output is untrusted.
         services.AddOptions<OllamaOptions>()

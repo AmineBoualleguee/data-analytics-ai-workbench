@@ -15,7 +15,7 @@ the model is the variable.
 | 6 | Sanitiser and read-only executor | ✅ done |
 | 7 | Ollama client | ✅ done |
 | 8 | Design tokens and static layout shell | ✅ done |
-| 9 | Schema ribbon, answer cards, chart recommender | ⬜ |
+| 9 | Schema ribbon, answer cards, chart recommender | ✅ done |
 | 10 | Dashboard, pinning, report export | ⬜ |
 | 11 | API connector and SSRF guard | ⬜ |
 | 12 | External database connector | ⬜ |
@@ -202,3 +202,27 @@ Ollama client with a stub handler (response parsing, 404 → pull-command error,
 
 Tests: the host prerenders the home page and the shell (dataset name, ribbon column, quality
 flags, question box) is present. 137 tests total, all green.
+
+## Phase 9 — schema ribbon, answer cards, chart recommender
+
+- `ChartRecommender` (pure, unit-tested): infers the chart from the result shape — temporal +
+  numeric → line, categorical + numeric → sorted bar, two numerics → scatter, one numeric →
+  histogram, a single value → large figure, everything else → table. Pie/donut/3D never
+  appear. Postgres types map to chart kinds here too.
+- `AnswerService` (Application) composes the whole path: dataset context → model → sanitiser
+  → read-only executor → chart recommendation. A hallucinated column or a write attempt
+  becomes a rejection written for the user, never a crash; the executor surfaces query errors
+  as a `QueryExecutionException` so the Application layer stays off the database driver.
+- `PostgresDatasetContextProvider` reads the model's prompt context (columns, four sample
+  values each, three sample rows, row count) on the trusted owner connection.
+- UI: the schema ribbon chips are clickable and insert the column into the question box; the
+  `AnswerCard` is honest by construction — it always shows the generated SQL, the model, and
+  the dataset version, and states the true row count when a result is capped.
+
+Tests: recommender table-driven across every shape; answer service with fakes (accept,
+sanitiser reject, execution-error rejection); and the full answer path end to end against
+real Postgres with a fake generator (context → generate → sanitise → execute → chart), incl.
+a hallucinated column and a refused write. 159 tests total, all green.
+
+The ApexCharts chart *visual* pairs with the dashboard in phase 10; the recommender that
+drives it is done here.

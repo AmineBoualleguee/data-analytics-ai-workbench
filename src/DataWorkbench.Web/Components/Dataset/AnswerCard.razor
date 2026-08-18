@@ -1,0 +1,64 @@
+@using DataWorkbench.Application.Querying
+
+@*
+  An answer card. Honest by construction: it always shows the generated SQL, the model that
+  wrote it, and the dataset version it ran against, and it states the true row count when a
+  result is capped so a truncated table never looks complete. A rejected answer shows why,
+  in the user's language.
+*@
+<section class="panel answer-card">
+    <header>
+        <h3>Answer</h3>
+        <span class="faint">@(Result.Accepted ? $"{Result.Chart} chart" : "not run")</span>
+    </header>
+
+    @if (!Result.Accepted)
+    {
+        <p class="truncation-note">@Result.RejectionReason</p>
+    }
+    else
+    {
+        var result = Result.Result!;
+        <table class="data-table">
+            <thead>
+                <tr>
+                    @foreach (var column in result.Columns)
+                    {
+                        <th>@column.Name</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in result.Rows)
+                {
+                    <tr>
+                        @foreach (var cell in row)
+                        {
+                            <td class="num">@(cell?.ToString())</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (result.IsTruncated)
+        {
+            <p class="truncation-note">
+                Showing <span class="num">@result.Rows.Count.ToString("N0")</span> of
+                <span class="num">@result.TotalRowCount.ToString("N0")</span> rows
+            </p>
+        }
+    }
+
+    <pre class="sql-block">@Result.Sql</pre>
+    <div class="provenance">
+        <span>model @Result.Model</span>
+        <span>@Result.DatasetTable v@Version</span>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AnswerResult Result { get; set; } = default!;
+
+    [Parameter] public int Version { get; set; } = 1;
+}

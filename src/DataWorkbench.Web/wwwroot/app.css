@@ -214,6 +214,13 @@ th.num,
   border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: var(--fs-200);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--motion);
+}
+
+.chip:hover {
+  border-color: var(--accent);
 }
 
 .chip .type-glyph {
