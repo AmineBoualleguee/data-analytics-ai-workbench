@@ -1,11 +1,16 @@
+using System.Net;
+using System.Net.Sockets;
 using DataWorkbench.Application.Ai;
 using DataWorkbench.Application.Cleaning;
+using DataWorkbench.Application.Connectors;
 using DataWorkbench.Application.Ingestion;
 using DataWorkbench.Application.Profiling;
 using DataWorkbench.Application.Querying;
 using DataWorkbench.Application.Sessions;
+using DataWorkbench.Domain.Net;
 using DataWorkbench.Infrastructure.Ai;
 using DataWorkbench.Infrastructure.Cleaning;
+using DataWorkbench.Infrastructure.Connectors;
 using DataWorkbench.Infrastructure.Database;
 using DataWorkbench.Infrastructure.Ingestion;
 using DataWorkbench.Infrastructure.Profiling;
@@ -122,9 +127,59 @@ public static class DependencyInjection
         services.AddScoped<ISqlGenerator, OllamaSqlGenerator>();
         services.AddHealthChecks().AddCheck<OllamaHealthCheck>("ollama", tags: ["ready"]);
 
+        // API connector: the most dangerous feature. Every fetch goes through the SSRF guard,
+        // and the HttpClient pins each connection to a validated address and never auto-follows
+        // a redirect into the internal network.
+        services.AddOptions<ApiFetchOptions>().Bind(configuration.GetSection("Api")).ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<ApiFetchOptions>>().Value);
+        services.AddSingleton<ISsrfGuard, SsrfGuard>();
+        services.AddHttpClient<SafeApiFetcher>((sp, http) =>
+            {
+                var api = sp.GetRequiredService<IOptions<ApiFetchOptions>>().Value;
+                http.Timeout = TimeSpan.FromSeconds(api.TimeoutSeconds);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                ConnectCallback = ConnectToValidatedAddressAsync,
+            });
+
         // Create the app schema on startup.
         services.AddHostedService<DatabaseInitializer>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Connects only after re-checking the address at connect time, so a DNS rebind between
+    /// the guard's check and the actual connection cannot reach an internal host.
+    /// </summary>
+    private static async ValueTask<Stream> ConnectToValidatedAddressAsync(
+        SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    {
+        var host = context.DnsEndPoint.Host;
+        var addresses = IPAddress.TryParse(host, out var literal)
+            ? [literal]
+            : await Dns.GetHostAddressesAsync(host, cancellationToken);
+
+        foreach (var address in addresses)
+        {
+            if (PrivateIpClassifier.IsBlocked(address, out var reason))
+            {
+                throw new SsrfBlockedException($"The host '{host}' resolves to a blocked address ({reason}).");
+            }
+        }
+
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(addresses[0], context.DnsEndPoint.Port, cancellationToken);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
     }
 }

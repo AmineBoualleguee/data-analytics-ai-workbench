@@ -23,11 +23,12 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
 
     <!--
-      CA1848 (use LoggerMessage source-generated delegates) targets hot logging paths. Our
-      logging is diagnostic and low-frequency; the allocation saving is not worth the
-      boilerplate at every call site, so we opt out of this one rule project-wide.
+      CA1848 (use LoggerMessage source-generated delegates) and CA1873 (avoid potentially
+      expensive logging arguments) both push LoggerMessage delegates for hot logging paths.
+      Our logging is diagnostic and low-frequency; the saving is not worth the boilerplate at
+      every call site, so we opt out of these two rules project-wide.
     -->
-    <NoWarn>$(NoWarn);CA1848</NoWarn>
+    <NoWarn>$(NoWarn);CA1848;CA1873</NoWarn>
   </PropertyGroup>
 
 </Project>

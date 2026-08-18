@@ -17,7 +17,7 @@ the model is the variable.
 | 8 | Design tokens and static layout shell | ✅ done |
 | 9 | Schema ribbon, answer cards, chart recommender | ✅ done |
 | 10 | Dashboard, pinning, report export | ✅ done |
-| 11 | API connector and SSRF guard | ⬜ |
+| 11 | API connector and SSRF guard | ✅ done |
 | 12 | External database connector | ⬜ |
 | 13 | Docker and compose | ⬜ |
 | 14 | ADRs and polish | ⬜ |
@@ -247,3 +247,26 @@ green.
 Deferred polish (phase 14): the ApexCharts *visual* for each tile. The chart type is chosen
 by the recommender and every result already renders its accessible data table (the required
 representation); the graphical mark is the remaining cosmetic layer.
+
+## Phase 11 — API connector and SSRF guard
+
+The most dangerous feature, so it gets its own exhaustive test suite.
+
+- `PrivateIpClassifier` (pure): blocks loopback, RFC1918, link-local (incl. 169.254.169.254
+  metadata), carrier-grade NAT, IPv6 link-local/unique-local/site-local/multicast, the
+  unspecified address, and IPv4-mapped-IPv6 disguises; allows public v4/v6. Every category is
+  a test case.
+- `SsrfGuard` (`ISsrfGuard`): http/https only, resolves DNS, blocks if <em>any</em> resolved
+  address is internal (validating the resolved IPs, not the hostname, defeats DNS rebinding).
+  Logs the host, never the request headers.
+- `SafeApiFetcher`: follows redirects manually, at most 3, revalidating every hop; requires a
+  JSON content type; enforces the size cap while streaming. Its HttpClient disables
+  auto-redirects and pins each connection to a validated address via a ConnectCallback, which
+  re-checks at connect time and closes the rebinding TOCTOU window.
+- `JsonTableReader` (pure) + `ApiDataSourceConnector`: flatten the API's JSON to a table and
+  feed the same ingestion pipeline as a file (one cached fetch, no double API call).
+
+Tests: classifier across every blocked/allowed category; guard (scheme rejection, internal
+address rejection incl. localhost and the metadata IP, public allowed); fetcher (JSON parse,
+non-JSON rejection, manual redirect with per-hop revalidation, redirect-limit, streaming size
+cap); JSON reader; and the connector as a source reader. 209 tests total, all green.
