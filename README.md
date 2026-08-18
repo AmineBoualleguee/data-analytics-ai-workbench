@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:2E1065,100:7C3AED&height=110&section=header&text=DataWorkbench&fontSize=34&fontColor=F3E8FF&fontAlignY=55" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:2E1065,100:7C3AED&height=110&section=header&text=DataWorkbench&fontSize=34&fontColor=EAF1F8&fontAlignY=55" width="100%"/>
 
 A self-hosted data analytics workbench — ingest, profile, clean, query in plain English, visualise, and export
 
@@ -114,6 +114,6 @@ See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:7C3AED,100:2E1065&height=100&section=footer&text=Thank%20you&fontSize=22&fontColor=F3E8FF&fontAlignY=70&animation=fadeIn"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:7C3AED,100:2E1065&height=100&section=footer&text=Thank%20you&fontSize=22&fontColor=EAF1F8&fontAlignY=70&animation=fadeIn"/>
 
 </div>
