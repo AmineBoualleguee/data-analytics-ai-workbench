@@ -5,7 +5,9 @@
 
 # dotenv files
 .env
-
+.env.example
+# Claude Code
+.claude
 # User-specific files
 *.rsuser
 *.suo
@@ -391,6 +393,9 @@ FodyWeavers.xsd
 !.vscode/launch.json
 !.vscode/extensions.json
 *.code-workspace
+
+# Claude Code local settings (personal permission allowlist, not shared config)
+.claude/settings.json
 
 # Local History for Visual Studio Code
 .history/
