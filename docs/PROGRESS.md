@@ -20,7 +20,7 @@ the model is the variable.
 | 11 | API connector and SSRF guard | ✅ done |
 | 12 | External database connector | ✅ done |
 | 13 | Docker and compose | ✅ done |
-| 14 | ADRs and polish | ⬜ |
+| 14 | ADRs and polish | ✅ done |
 
 ## Phase 1 — skeleton, layering test, CI, health checks
 
@@ -309,3 +309,26 @@ total, all green.
 
 Verified: both compose files pass `docker compose config`; the web image builds. No app code
 changed, so the 216-test suite stays green.
+
+## Phase 14 — ADRs and polish
+
+- Eight Architecture Decision Records in `docs/adr`, each stating context, decision, and cost:
+  layered architecture enforced by test; the four-layer untrusted-SQL model; the tokenising
+  sanitiser; the SSRF guard; versioned ETL (new table per operation); the FluentAssertions 7.x
+  licence pin; inline-SVG strips with the tile chart visual deferred; and one-dataset-per-
+  session.
+- README quick-start for `docker compose up`, the GPU overlay, and the macOS host-Ollama note.
+- Final check: Release build clean under warnings-as-errors; full suite green.
+
+## Final state
+
+216 tests green (186 unit, 3 architecture, 27 integration). The core loop — ingest → profile
+→ clean (versioned) → ask in English → validate and run read-only → visualise → export report
+— works end to end, with the four security layers, the SSRF guard, and credential redaction
+all proven by tests. The web image builds and `docker compose up` brings up the whole stack
+including the one-time model pull.
+
+Known remaining work, all raised in ADRs rather than hidden: the Blazor-ApexCharts tile
+visual (accessible tables already render; ADR 0007), a fully wired live upload→session→ask UI
+flow (the components and services exist and are tested; the demo page is fixture-fed), and
+multi-dataset sessions (ADR 0008).
