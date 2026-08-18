@@ -19,7 +19,7 @@ the model is the variable.
 | 10 | Dashboard, pinning, report export | ✅ done |
 | 11 | API connector and SSRF guard | ✅ done |
 | 12 | External database connector | ✅ done |
-| 13 | Docker and compose | ⬜ |
+| 13 | Docker and compose | ✅ done |
 | 14 | ADRs and polish | ⬜ |
 
 ## Phase 1 — skeleton, layering test, CI, health checks
@@ -290,3 +290,22 @@ Tests: connection-string factory (TLS default, injection neutralised, SQLite rea
 required file path); the redaction policy proven end to end through a Serilog sink (password
 never rendered); and the connector reading a real SQLite table as a source reader. 216 tests
 total, all green.
+
+## Phase 13 — Docker and Compose
+
+- Multi-stage `Dockerfile`: the restore layer is cached by copying only the csproj + CPM
+  files first; the app is published framework-dependent (architecture-neutral IL) so one
+  build runs on the multi-arch linux/amd64 and linux/arm64 runtime images
+  (`docker buildx --platform ...`); runs as the non-root `$APP_UID`; has a curl healthcheck on
+  `/health/live`. Verified: the image builds end to end.
+- `docker compose up` brings up four services: **postgres** (runs the role init script and
+  a secret-free password setter, no host port), **ollama**, a one-shot **model-init** that
+  pulls the model and exits 0, and **web**, which waits on postgres healthy, ollama healthy,
+  and model-init `service_completed_successfully`.
+- `docker-compose.gpu.yml` overlay reserves an NVIDIA GPU for Ollama. Documented: macOS
+  cannot reach the Apple GPU from a container (CPU only), and `Ollama__BaseUrl` /
+  `OLLAMA_BASE_URL` points the app at a host Ollama instead. Secrets come from a git-ignored
+  `.env` (`.env.example` provided).
+
+Verified: both compose files pass `docker compose config`; the web image builds. No app code
+changed, so the 216-test suite stays green.

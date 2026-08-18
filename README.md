@@ -33,6 +33,23 @@ Each layer references only the layers to its left. This is enforced by
 - **Infrastructure** — Postgres, Ollama, file parsing, the SSRF guard: concrete adapters.
 - **Web** — Blazor Server UI and composition root.
 
+## Running
+
+```bash
+cp .env.example .env   # set the three passwords
+docker compose up      # postgres + ollama + one-shot model pull + web
+```
+
+The web UI is then on `http://localhost:8080`. The first run pulls the model once; after
+that the stack works fully offline. For an NVIDIA GPU, add the overlay:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up
+```
+
+On macOS a containerised Ollama is CPU-only (it cannot reach the Apple GPU); run Ollama on
+the host and set `OLLAMA_BASE_URL=http://host.docker.internal:11434` in `.env` instead.
+
 ## Running the tests
 
 ```bash

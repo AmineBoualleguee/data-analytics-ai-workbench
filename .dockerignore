@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/.vs/
+.git/
+.github/
+.gitignore
+.gitattributes
+docs/
+tests/
+Data-Analytics-AI-Agent/
+*.md
+!README.md
+**/*.user
+**/.build.log

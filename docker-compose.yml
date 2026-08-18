@@ -1,0 +1,78 @@
+# One `docker compose up` brings up the whole stack: Postgres (with the least-privilege
+# roles), Ollama, a one-shot container that pulls the model and exits, and the web app which
+# waits for all three. For NVIDIA GPUs, add the overlay:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up
+#
+# On macOS a containerised Ollama cannot reach the Apple GPU (CPU only). To use a host Ollama
+# instead, run it on the host and set Ollama__BaseUrl=http://host.docker.internal:11434 in
+# .env; the ollama and model-init services can then be skipped.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_DB: dataworkbench
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # The role model and password setup run once on first init.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    # No host port mapping: Postgres is reachable only from other services on the network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dataworkbench"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  # One-shot: pull the model into the Ollama volume, then exit 0. Web waits for this.
+  model-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/ollama"]
+    command: ["pull", "${OLLAMA_MODEL:-qwen2.5-coder:3b}"]
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      model-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__OwnerConnectionString: "Host=postgres;Port=5432;Database=dataworkbench;Username=app_owner;Password=${APP_OWNER_PASSWORD}"
+      Database__AnalystConnectionString: "Host=postgres;Port=5432;Database=dataworkbench;Username=analyst_ro;Password=${ANALYST_PASSWORD}"
+      Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      Ollama__Model: ${OLLAMA_MODEL:-qwen2.5-coder:3b}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:
