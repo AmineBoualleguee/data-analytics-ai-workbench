@@ -6,12 +6,13 @@ A self-hosted data analytics workbench — ingest, profile, clean, query in plai
 
 <br>
 
-![.NET](https://img.shields.io/badge/.NET%2010-7C3AED?style=flat-square&logo=dotnet&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET%2010-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor%20Server-5C2D91?style=flat-square&logo=blazor&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4C1D95?style=flat-square&logo=postgresql&logoColor=white)
-![Ollama](https://img.shields.io/badge/Ollama-6D28D9?style=flat-square&logo=ollama&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-8B5CF6?style=flat-square&logo=docker&logoColor=white)
-![xUnit](https://img.shields.io/badge/xUnit-A78BFA?style=flat-square&logo=dotnet&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-1A1A1A?style=flat-square&logo=ollama&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![xUnit](https://img.shields.io/badge/xUnit-1E8A5F?style=flat-square&logo=dotnet&logoColor=white)
+![Serilog](https://img.shields.io/badge/Serilog-A1272D?style=flat-square&logoColor=white)
 
 </div>
 
