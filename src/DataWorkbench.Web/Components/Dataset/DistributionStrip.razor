@@ -1,0 +1,46 @@
+@using System.Globalization
+@using DataWorkbench.Domain.Profiling
+
+@*
+  The 10px inline distribution strip that gives each schema-ribbon chip its shape: a
+  numeric column's histogram, or a categorical column's top-value counts. Decorative detail
+  on top of the profile, which is the accessible representation.
+*@
+<svg class="dist" width="64" height="10" viewBox="0 0 64 10" preserveAspectRatio="none"
+     role="img" aria-label="Distribution of @Column.Name">
+    @{
+        var bars = Bars();
+        var barWidth = bars.Count > 0 ? 64.0 / bars.Count : 0;
+    }
+    @for (var i = 0; i < bars.Count; i++)
+    {
+        var x = i * barWidth;
+        var height = bars[i];
+        <rect x="@N(x)" y="@N(10 - height)" width="@N(Math.Max(barWidth - 0.5, 0.5))"
+              height="@N(height)" fill="var(--ink-faint)"></rect>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public ColumnProfile Column { get; set; } = default!;
+
+    private List<double> Bars()
+    {
+        var counts = (Column.Numeric is { } numeric
+            ? numeric.Histogram.Select(b => b.Count)
+            : Column.TopValues.Select(t => t.Count)).ToList();
+
+        if (counts.Count == 0)
+        {
+            return [];
+        }
+
+        var max = counts.Max();
+        // A 1px floor so empty buckets still read as a baseline, not a gap.
+        return max == 0
+            ? counts.Select(_ => 1.0).ToList()
+            : counts.Select(c => 1.0 + (c / (double)max * 9.0)).ToList();
+    }
+
+    private static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

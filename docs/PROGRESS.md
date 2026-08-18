@@ -14,7 +14,7 @@ the model is the variable.
 | 5 | Cleaning workbench and version ledger | ✅ done |
 | 6 | Sanitiser and read-only executor | ✅ done |
 | 7 | Ollama client | ✅ done |
-| 8 | Design tokens and static layout shell | ⬜ |
+| 8 | Design tokens and static layout shell | ✅ done |
 | 9 | Schema ribbon, answer cards, chart recommender | ⬜ |
 | 10 | Dashboard, pinning, report export | ⬜ |
 | 11 | API connector and SSRF guard | ⬜ |
@@ -184,3 +184,21 @@ and goes straight to the sanitiser.
 Tests: prompt builder (dialect, single-query rule, four samples / three rows caps, question);
 Ollama client with a stub handler (response parsing, 404 → pull-command error, tag parsing).
 136 tests total, all green.
+
+## Phase 8 — design tokens and static layout shell
+
+- Design plan written and critiqued in `docs/design-tokens.md` before any code. The plan is
+  specific to this brief — plotting paper under blueprint ink, one instrument-teal accent,
+  tabular mono numerals — and the critique caught my own drift toward the "broadsheet
+  hairline rules" default and replaced those rules with the plotting-paper grid; it also
+  checks off the cream/serif/terracotta and near-black/acid-green defaults as avoided.
+- Token system in `wwwroot/css/tokens.css` (light + a deep slate-teal dark variant); all
+  other CSS derives from it, no hardcoded hex elsewhere. Self-hosted IBM Plex Sans/Mono woff2
+  vendored in `wwwroot/fonts` (OFL) — no CDN. Every number is tabular.
+- Layout shell: header, the dataset title block, the schema ribbon (reusable
+  `SchemaRibbon` + `DistributionStrip` components rendering the real `DatasetProfile` model,
+  so phase 9 just swaps live data in), a quality-flags panel where each flag names its fix, a
+  sample table, and the question box shell — all rendered from a fixture profile.
+
+Tests: the host prerenders the home page and the shell (dataset name, ribbon column, quality
+flags, question box) is present. 137 tests total, all green.

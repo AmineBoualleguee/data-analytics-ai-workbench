@@ -1,0 +1,83 @@
+/*
+  Design tokens. The single source of colour, type, space and motion for the app.
+  See docs/design-tokens.md. No hardcoded hex anywhere but here.
+*/
+:root {
+  /* Surfaces and ink — plotting paper under blueprint graphite. */
+  --paper: hsl(155 14% 95%);
+  --paper-grid: hsl(155 16% 88%);
+  --panel: hsl(150 20% 98%);
+  --panel-sunk: hsl(155 14% 92%);
+  --ink: hsl(200 24% 16%);
+  --ink-muted: hsl(200 12% 38%);
+  --ink-faint: hsl(200 10% 56%);
+  --line: hsl(160 12% 82%);
+  --line-strong: hsl(200 14% 66%);
+
+  /* One signal accent, plus muted semantics. */
+  --accent: hsl(184 46% 32%);
+  --accent-ink: hsl(184 60% 96%);
+  --accent-wash: hsl(184 38% 90%);
+  --good: hsl(158 42% 32%);
+  --warn: hsl(38 58% 40%);
+  --bad: hsl(2 56% 46%);
+  --focus: hsl(184 70% 40%);
+
+  /* Data marks — Okabe–Ito, checked for deuteranopia separation. */
+  --cat-1: #0072b2;
+  --cat-2: #e69f00;
+  --cat-3: #009e73;
+  --cat-4: #cc79a7;
+  --cat-5: #56b4e9;
+  --cat-6: #d55e00;
+  --cat-other: #8c8c8c;
+
+  /* Type. */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-100: 11px;
+  --fs-200: 12.5px;
+  --fs-300: 14px;
+  --fs-400: 16px;
+  --fs-500: 20px;
+  --fs-600: 26px;
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --lh-tight: 1.2;
+  --lh-normal: 1.5;
+
+  /* Space (4px base), radius, border, motion. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --radius: 3px;
+  --radius-sm: 2px;
+  --bw: 1px;
+  --motion: 120ms ease-out;
+}
+
+/* Blueprint-at-night: a deep desaturated slate-teal, deliberately not near-black. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: hsl(200 22% 12%);
+    --paper-grid: hsl(200 18% 18%);
+    --panel: hsl(200 20% 15%);
+    --panel-sunk: hsl(200 22% 11%);
+    --ink: hsl(160 16% 90%);
+    --ink-muted: hsl(180 10% 68%);
+    --ink-faint: hsl(190 8% 52%);
+    --line: hsl(200 14% 26%);
+    --line-strong: hsl(195 12% 40%);
+    --accent: hsl(184 48% 52%);
+    --accent-ink: hsl(200 40% 10%);
+    --accent-wash: hsl(190 30% 22%);
+    --good: hsl(158 40% 52%);
+    --warn: hsl(38 60% 58%);
+    --bad: hsl(2 62% 62%);
+    --focus: hsl(184 66% 56%);
+  }
+}

@@ -1,7 +1,93 @@
-﻿@page "/"
+@page "/"
+@using DataWorkbench.Domain.Profiling
+@using DataWorkbench.Web.Components.Dataset
+@using DataWorkbench.Web.Fixtures
 
-<PageTitle>Home</PageTitle>
+<PageTitle>DataWorkbench</PageTitle>
 
-<h1>Hello, world!</h1>
+@{
+    var dataset = FixtureProfile.Build();
+    var profile = dataset.Profile;
+}
 
-Welcome to your new app.
+<section>
+    <div class="dataset-name">@profile.Table</div>
+    <div class="dataset-meta">
+        v@dataset.Version · <span class="num">@profile.RowCount.ToString("N0")</span> rows ·
+        <span class="num">@profile.Columns.Count</span> columns ·
+        <span class="num">@profile.DuplicateRowCount.ToString("N0")</span> duplicate rows
+    </div>
+</section>
+
+<SchemaRibbon Columns="profile.Columns" />
+
+<section class="panel">
+    <header>
+        <h3>Quality flags</h3>
+        <span class="faint">each names the cleaning step that fixes it</span>
+    </header>
+    @if (profile.Flags.Count == 0)
+    {
+        <p class="muted">No quality issues found.</p>
+    }
+    else
+    {
+        @foreach (var flag in profile.Flags)
+        {
+            <div class="flag">
+                <span class="tag">@flag.Issue</span>
+                <span>@flag.Message</span>
+                <button class="btn" type="button">@FixLabel(flag.SuggestedOperation)</button>
+            </div>
+        }
+    }
+</section>
+
+<section class="panel">
+    <header>
+        <h3>Sample</h3>
+        <span class="faint">first @dataset.SampleRows.Count of @profile.RowCount.ToString("N0") rows</span>
+    </header>
+    <table class="data-table">
+        <thead>
+            <tr>
+                @foreach (var header in dataset.SampleHeaders)
+                {
+                    <th>@header</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in dataset.SampleRows)
+            {
+                <tr>
+                    @foreach (var cell in row)
+                    {
+                        <td class="num">@cell</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <header>
+        <h3>Ask a question</h3>
+        <span class="faint">the model writes one SQL query; the app validates and runs it</span>
+    </header>
+    <textarea class="question-box" rows="2" placeholder="Show total amount by city" disabled></textarea>
+    <div class="provenance">interactive query lands in phase 9</div>
+</section>
+
+@code {
+    private static string FixLabel(DataWorkbench.Domain.Cleaning.CleaningOperationKind operation) => operation switch
+    {
+        DataWorkbench.Domain.Cleaning.CleaningOperationKind.Deduplicate => "Remove duplicates",
+        DataWorkbench.Domain.Cleaning.CleaningOperationKind.FillNulls => "Fill empty values",
+        DataWorkbench.Domain.Cleaning.CleaningOperationKind.DropColumn => "Drop column",
+        DataWorkbench.Domain.Cleaning.CleaningOperationKind.Trim => "Trim spaces",
+        DataWorkbench.Domain.Cleaning.CleaningOperationKind.ClipOutliers => "Clip outliers",
+        _ => "Fix",
+    };
+}

@@ -1,0 +1,29 @@
+@using DataWorkbench.Domain.Profiling
+
+@*
+  The signature element: one chip per column — name in mono, a type glyph, and the inline
+  distribution strip. In phase 9 a chip click inserts the column into the question box and
+  the strip animates from old to new after a cleaning op. Here it is static.
+*@
+<div class="ribbon" role="list" aria-label="Columns">
+    @foreach (var column in Columns)
+    {
+        <span class="chip" role="listitem">
+            <span class="mono">@column.Name</span>
+            <span class="type-glyph" title="@column.Kind">@Glyph(column.Kind)</span>
+            <DistributionStrip Column="column" />
+        </span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ColumnProfile> Columns { get; set; } = [];
+
+    private static string Glyph(ProfileKind kind) => kind switch
+    {
+        ProfileKind.Numeric => "#",
+        ProfileKind.Boolean => "01",
+        ProfileKind.Temporal => "◷",
+        _ => "T",
+    };
+}
