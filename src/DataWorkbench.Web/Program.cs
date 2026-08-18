@@ -20,6 +20,9 @@ builder.Services.AddRazorComponents()
 // Infrastructure owns the Postgres pools and registers the "postgres" readiness check.
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// Dashboard pins are per-session (per Blazor circuit).
+builder.Services.AddScoped<DataWorkbench.Web.State.DashboardState>();
+
 var app = builder.Build();
 
 app.UseSerilogRequestLogging();

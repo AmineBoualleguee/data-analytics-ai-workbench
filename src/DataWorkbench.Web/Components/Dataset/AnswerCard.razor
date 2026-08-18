@@ -1,4 +1,7 @@
 @using DataWorkbench.Application.Querying
+@using DataWorkbench.Application.Reporting
+@using DataWorkbench.Web.State
+@inject DashboardState Dashboard
 
 @*
   An answer card. Honest by construction: it always shows the generated SQL, the model that
@@ -9,7 +12,13 @@
 <section class="panel answer-card">
     <header>
         <h3>Answer</h3>
-        <span class="faint">@(Result.Accepted ? $"{Result.Chart} chart" : "not run")</span>
+        <span class="faint">
+            @(Result.Accepted ? $"{Result.Chart} chart" : "not run")
+            @if (Result.Accepted)
+            {
+                <button class="btn" type="button" @onclick="Pin">Pin to dashboard</button>
+            }
+        </span>
     </header>
 
     @if (!Result.Accepted)
@@ -61,4 +70,15 @@
     [Parameter, EditorRequired] public AnswerResult Result { get; set; } = default!;
 
     [Parameter] public int Version { get; set; } = 1;
+
+    /// <summary>Title used when the answer is pinned; usually the question that was asked.</summary>
+    [Parameter] public string Question { get; set; } = "Pinned query";
+
+    private void Pin()
+    {
+        if (Result is { Accepted: true, Result: { } result })
+        {
+            Dashboard.Pin(new PinnedTile(Question, Result.Sql, Result.Model, Version, Result.Chart, result));
+        }
+    }
 }

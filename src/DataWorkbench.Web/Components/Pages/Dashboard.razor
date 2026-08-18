@@ -1,0 +1,96 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@using DataWorkbench.Application.Reporting
+@using DataWorkbench.Domain.Cleaning
+@using DataWorkbench.Web.Fixtures
+@using DataWorkbench.Web.State
+@implements IDisposable
+@inject DashboardState Board
+@inject IReportBuilder ReportBuilder
+@inject IJSRuntime JS
+
+<PageTitle>Dashboard — DataWorkbench</PageTitle>
+
+<section>
+    <div class="dataset-name">Dashboard</div>
+    <div class="dataset-meta">@Board.Tiles.Count pinned tile(s)</div>
+</section>
+
+@if (Board.HasVersionMismatch)
+{
+    <p class="truncation-note">
+        Some tiles were pinned against different dataset versions and are not directly comparable.
+    </p>
+}
+
+@if (Board.Tiles.Count == 0)
+{
+    <section class="panel">
+        <p class="muted">Nothing pinned yet. Ask a question on <a href="/">Explore</a> and pin its answer.</p>
+    </section>
+}
+else
+{
+    <div class="provenance">
+        <button class="btn btn-primary" type="button" @onclick="ExportReport">Export report</button>
+    </div>
+
+    @foreach (var tile in Board.Tiles)
+    {
+        <section class="panel">
+            <header>
+                <h3>@tile.Title</h3>
+                <span class="faint">
+                    v@tile.DatasetVersion · @tile.Chart chart
+                    <button class="btn" type="button" @onclick="() => Board.Remove(tile)">Remove</button>
+                </span>
+            </header>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        @foreach (var column in tile.Result.Columns)
+                        {
+                            <th>@column.Name</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in tile.Result.Rows)
+                    {
+                        <tr>
+                            @foreach (var cell in row)
+                            {
+                                <td class="num">@(cell?.ToString())</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <pre class="sql-block">@tile.Sql</pre>
+            <div class="provenance"><span>model @tile.Model</span></div>
+        </section>
+    }
+}
+
+@code {
+    protected override void OnInitialized() => Board.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task ExportReport()
+    {
+        // Profile and history come from the connected dataset; the fixture stands in until a
+        // live session is wired end to end.
+        var profile = FixtureProfile.Build().Profile;
+        var history = new[]
+        {
+            new DatasetVersion(1, profile.Table, null, null, null, null, profile.RowCount, profile.Columns.Count, DateTimeOffset.UtcNow),
+        };
+        var report = new Report(profile.Table, 1, profile, history, Board.Tiles, DateTimeOffset.UtcNow);
+
+        var html = ReportBuilder.BuildHtml(report);
+        await JS.InvokeVoidAsync("dataworkbench.downloadText", "dataworkbench-report.html", html, "text/html");
+    }
+
+    public void Dispose() => Board.Changed -= OnChanged;
+}

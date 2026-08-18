@@ -16,7 +16,7 @@ the model is the variable.
 | 7 | Ollama client | ✅ done |
 | 8 | Design tokens and static layout shell | ✅ done |
 | 9 | Schema ribbon, answer cards, chart recommender | ✅ done |
-| 10 | Dashboard, pinning, report export | ⬜ |
+| 10 | Dashboard, pinning, report export | ✅ done |
 | 11 | API connector and SSRF guard | ⬜ |
 | 12 | External database connector | ⬜ |
 | 13 | Docker and compose | ⬜ |
@@ -226,3 +226,24 @@ a hallucinated column and a refused write. 159 tests total, all green.
 
 The ApexCharts chart *visual* pairs with the dashboard in phase 10; the recommender that
 drives it is done here.
+
+## Phase 10 — dashboard, pinning, report export
+
+- `HtmlReportBuilder` (pure, unit-tested): renders a report as one self-contained HTML file —
+  styles inline, no external font/script/stylesheet, opens the same offline anywhere. Every
+  dynamic value is HTML-escaped. It carries the profile, the cleaning history (version
+  ledger), and the pinned tiles, and prints an explicit "not directly comparable" banner when
+  tiles were pinned against different dataset versions rather than mixing them silently.
+- `DashboardState` (circuit-scoped): holds pinned tiles and knows when they span more than one
+  dataset version. An answer card pins to it; the dashboard renders the tiles, flags a version
+  mismatch, and exports the report via a local download script (no CDN).
+- Every tile keeps its provenance (SQL, model, dataset version) and its result snapshot, so a
+  pinned answer stays honest after the underlying data moves on.
+
+Tests: report builder — self-contained (no http/script), includes profile + history + tile,
+flags mixed versions, does not flag matched versions, escapes HTML. 164 tests total, all
+green.
+
+Deferred polish (phase 14): the ApexCharts *visual* for each tile. The chart type is chosen
+by the recommender and every result already renders its accessible data table (the required
+representation); the graphical mark is the remaining cosmetic layer.
